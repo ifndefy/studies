@@ -10,30 +10,30 @@ int main() {
     int value;
 
     while(fgets(line, 256, stdin) != NULL) {
-        printf("\nLine: %s\n", line);
         if (line[0] == '*') {
-            printf("%s\n", line);
+            printf("%s", line);
             continue;
         }
-        switch(line[1]) {
-            case '=':
-                memory[line[0]] = atoc(line[2]);
-                break;
-            case '+':
-                memory[line[0]] += line[2];
-                break;
-            case '-':
-                memory[line[0]] -= line[2];
-                break;
-            case 'X':
-                break;
+        if (line[0] == 'X') {
+            break;
         }
         count = sscanf(line, "%d %c %d", &address, &opcode, &value);
         if (count != 3) {
             continue;
         }
-
-        printf("Memory:\n%s\n", memory);
+        switch(opcode) {
+            case '=':
+                memory[address] = value;
+                break;
+            case '+':
+                memory[address] += value;
+                break;
+            case '-':
+                memory[address] -= value;
+                break;
+            case 'X':
+                break;
+        }
     }
     printf("Memory:\n%s\n", memory);
 }
