@@ -1,3 +1,6 @@
-# Compiled C files
+# Log files
+*.log
+
+# Executables
 *.o
 *.out
