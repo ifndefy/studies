@@ -2,7 +2,7 @@
 #include "nand.h"
 #include "uart.h"
 
-#define NUM_LPN     8
+#define NUM_LPN     40
 #define NUM_PPN     (NUM_BLOCKS * PAGES_PER_BLOCK)
 #define UNMAPPED    0xFFFFFFFF
 

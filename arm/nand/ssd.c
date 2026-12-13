@@ -54,6 +54,17 @@ void reset(void) {
                 uart_puts("\n");
             }
         }
+        else if (line[0] == 'x') {
+            unsigned int x = 1;
+            for (unsigned int i = 0; i < 500; i++) {
+                x = x * 1103515245 + 12345;
+                unsigned int lpn = (x >> 16) % 40;
+                arr2[0] = 'A' + (i % 26);
+                arr2[1] = '\0';
+                ftl_write(lpn, arr2);
+            }
+            uart_puts("Done\n");
+        }
         else {
             uart_puts("ERR: unknown command\n");
         }
