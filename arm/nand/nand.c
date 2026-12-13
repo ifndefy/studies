@@ -3,6 +3,15 @@
 
 unsigned char nand[NUM_BLOCKS][PAGES_PER_BLOCK][PAGE_SIZE];
 char page_written[NUM_BLOCKS][PAGES_PER_BLOCK];
+unsigned int nand_write_count;
+unsigned int erase_count[NUM_BLOCKS];
+
+void nand_init(void) {
+    nand_write_count = 0;
+    for (int i = 0; i < NUM_BLOCKS; i++) {
+        erase_count[i] = 0;
+    }
+}
 
 void nand_erase(unsigned int block_num) {
     if (block_num >= NUM_BLOCKS) {
@@ -14,6 +23,7 @@ void nand_erase(unsigned int block_num) {
         }
         page_written[block_num][i] = 0;
     }
+    erase_count[block_num]++;
 }
 
 void nand_program(unsigned int block, unsigned int page, const unsigned char *data) {
@@ -30,6 +40,7 @@ void nand_program(unsigned int block, unsigned int page, const unsigned char *da
         nand[block][page][i] = data[i];
     }
     page_written[block][page] = 1;
+    nand_write_count++;
 }
 
 void nand_read(unsigned int block,unsigned int page, unsigned char *buf) {

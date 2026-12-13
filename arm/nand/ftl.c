@@ -12,8 +12,11 @@ unsigned char block_free[NUM_BLOCKS];
 unsigned int active_block;
 unsigned int active_page;
 unsigned char gc_buf[PAGE_SIZE];
+unsigned int host_write_count;
 
 void ftl_init(void) {
+    host_write_count = 0;
+    nand_init();
     for (int i = 0; i < NUM_BLOCKS; i++) {
         nand_erase(i);
     }
@@ -101,6 +104,7 @@ void ftl_write(unsigned int lpn, const unsigned char *data) {
     if (lpn >= NUM_LPN) {
         panic("ERR: ftl_write lpn out of range\n");
     }
+    host_write_count++;
     unsigned int ppn = alloc_page();
     unsigned int block = ppn / PAGES_PER_BLOCK;
     unsigned int page = ppn % PAGES_PER_BLOCK;

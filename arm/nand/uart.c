@@ -9,6 +9,20 @@ void uart_puts(const char *s) {
     }
 }
 
+void uart_puts_dec(unsigned int v) {
+    char digits[10];
+    int n = 0;
+    do {
+        digits[n] = '0' + (v % 10);
+        v /= 10;
+        n++;
+    } while (v != 0);
+    while (n > 0) {
+        n--;
+        UART0_DR = digits[n];
+    }
+}
+
 void panic(const char *msg) {
     uart_puts(msg);
     while (1) {

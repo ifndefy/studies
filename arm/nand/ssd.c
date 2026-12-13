@@ -33,6 +33,27 @@ void reset(void) {
             }
             uart_puts("Done\n");
         }
+        else if (line[0] == 'c') {
+            uart_puts("Host writes: ");
+            uart_puts_dec(host_write_count);
+            uart_puts("\n");
+            uart_puts("NAND writes: ");
+            uart_puts_dec(nand_write_count);
+            uart_puts("\n");
+            if (host_write_count > 0) {
+                uart_puts("WAF x100: ");
+                uart_puts_dec(nand_write_count * 100 / host_write_count);
+                uart_puts("\n");
+            }
+            for (unsigned int i = 0; i < NUM_BLOCKS; i++) {
+                uart_puts("Block: ");
+                uart_puts_dec(i);
+                uart_puts("\n");
+                uart_puts("Erases: ");
+                uart_puts_dec(erase_count[i]);
+                uart_puts("\n");
+            }
+        }
         else {
             uart_puts("ERR: unknown command\n");
         }
