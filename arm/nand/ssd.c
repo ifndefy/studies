@@ -1,11 +1,12 @@
 #include "nand.h"
 #include "uart.h"
+#include "ftl.h"
 
 unsigned char arr2[PAGE_SIZE];
 char line[64];
 
 void reset(void) {
-    nand_erase(0);
+    ftl_init();
     while (1) {
         uart_puts("> ");
         uart_gets(line, 64);
@@ -17,10 +18,10 @@ void reset(void) {
                 i++;
             }
             arr2[i] = '\0';
-            nand_program(0, page, arr2);
+            ftl_write(page, arr2);
         }
         else if (line[0] == 'r') {
-            nand_read(0, page, arr2);
+            ftl_read(page, arr2);
             uart_puts((const char *)arr2);
             uart_puts("\n");
         }
