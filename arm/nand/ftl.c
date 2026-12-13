@@ -3,10 +3,15 @@
 #include "uart.h"
 
 #define NUM_LPN     8
+#define NUM_PPN     (NUM_BLOCKS * PAGES_PER_BLOCK)
 #define UNMAPPED    0xFFFFFFFF
 
 unsigned int map[NUM_LPN];
-unsigned int next_free;
+unsigned int p2l[NUM_PPN];
+unsigned char block_free[NUM_BLOCKS];
+unsigned int active_block;
+unsigned int active_page;
+unsigned char gc_buf[PAGE_SIZE];
 
 void ftl_init(void) {
     for (int i = 0; i < NUM_BLOCKS; i++) {
@@ -15,21 +20,96 @@ void ftl_init(void) {
     for (int i = 0; i < NUM_LPN; i++) {
         map[i] = UNMAPPED;
     }
-    next_free = 0;
+    for (int i = 0; i < NUM_PPN; i++) {
+        p2l[i] = UNMAPPED;
+    }
+    for (int i = 0; i < NUM_BLOCKS; i++) {
+        block_free[i] = 1;
+    }
+    active_block = 0;
+    block_free[0] = 0;
+    active_page = 0;
+}
+
+unsigned int alloc_page(void);
+void gc(void) {
+    unsigned int victim = 0;
+    unsigned int min_valid = PAGES_PER_BLOCK + 1;
+    for (unsigned int i = 0; i < NUM_BLOCKS; i++) {
+        if (i == active_block || block_free[i] == 1) {
+            continue;
+        }
+        unsigned int valid = 0;
+        for (unsigned int j = 0; j < PAGES_PER_BLOCK; j++) {
+            if (p2l[i * PAGES_PER_BLOCK + j] != UNMAPPED) {
+                valid++;
+            }
+        }
+        if (valid < min_valid) {
+            min_valid = valid;
+            victim = i;
+        }
+    }
+    if (min_valid == PAGES_PER_BLOCK) {
+        panic("ERR: gc> no stale pages\n");
+    }
+    for (unsigned int j = 0; j < PAGES_PER_BLOCK; j++) {
+        unsigned int old_ppn = victim * PAGES_PER_BLOCK + j;
+        unsigned int lpn = p2l[old_ppn];
+        if (lpn == UNMAPPED) {
+            continue;
+        }
+        nand_read(victim, j, gc_buf);
+        unsigned int new_ppn = alloc_page();
+        nand_program(new_ppn / PAGES_PER_BLOCK, new_ppn % PAGES_PER_BLOCK, gc_buf);
+        map[lpn] = new_ppn;
+        p2l[new_ppn] = lpn;
+        p2l[old_ppn] = UNMAPPED;
+    }
+    nand_erase(victim);
+    block_free[victim] = 1;
+}
+
+unsigned int alloc_page(void) {
+    if (active_page == PAGES_PER_BLOCK) {
+        unsigned int i = 0;
+        while (i < NUM_BLOCKS && block_free[i] == 0) {
+            i++;
+        }
+        if (i == NUM_BLOCKS) {
+            panic("ERR: alloc_page> no free blocks\n");
+        }
+        active_block = i;
+        block_free[i] = 0;
+        active_page = 0;
+        unsigned int free_left = 0;
+        for (unsigned int i = 0; i < NUM_BLOCKS; i++) {
+            if (block_free[i] == 1) {
+                free_left++;
+            }
+        }
+        if (free_left == 0) {
+            gc();
+        }
+    }
+    unsigned int ppn = active_block * PAGES_PER_BLOCK + active_page;
+    active_page++;
+    return ppn;
 }
 
 void ftl_write(unsigned int lpn, const unsigned char *data) {
     if (lpn >= NUM_LPN) {
         panic("ERR: ftl_write lpn out of range\n");
     }
-    if (next_free >= NUM_BLOCKS * PAGES_PER_BLOCK) {
-        panic("ERR: ftl_write: out of free pages\n");
+    unsigned int ppn = alloc_page();
+    unsigned int block = ppn / PAGES_PER_BLOCK;
+    unsigned int page = ppn % PAGES_PER_BLOCK;
+    if (map[lpn] != UNMAPPED) {
+        p2l[map[lpn]] = UNMAPPED;
     }
-    unsigned int block = next_free / PAGES_PER_BLOCK;
-    unsigned int page = next_free % PAGES_PER_BLOCK;
     nand_program(block, page, data);
-    map[lpn] = next_free;
-    next_free++;
+    map[lpn] = ppn;
+    p2l[ppn] = lpn;
 }
 
 void ftl_read(unsigned int lpn, unsigned char *buf) {

@@ -1,6 +1,6 @@
+#include "ftl.h"
 #include "nand.h"
 #include "uart.h"
-#include "ftl.h"
 
 unsigned char arr2[PAGE_SIZE];
 char line[64];
@@ -24,6 +24,14 @@ void reset(void) {
             ftl_read(page, arr2);
             uart_puts((const char *)arr2);
             uart_puts("\n");
+        }
+        else if (line[0] == 's') {
+            for (unsigned int i = 0; i < 100; i++) {
+                arr2[0] = 'A' + (i % 26);
+                arr2[1] = '\0';
+                ftl_write(i % 8, arr2);
+            }
+            uart_puts("Done\n");
         }
         else {
             uart_puts("ERR: unknown command\n");
