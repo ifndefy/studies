@@ -28,7 +28,6 @@ section() == tells the compiler to put the next variable into this section with 
     custom names:
         .vectors (constant data) -> made for this example
 */
-
 const void *vectors[2] = {
     // declares an array of void pointers whose values at the addresses are constant
     (void *)0x20010000,

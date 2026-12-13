@@ -34,14 +34,53 @@ The number of nodes in each linked list is in the range [1, 100].
 It is guaranteed that the list represents a number that does not have leading zeros.
 */
 
-/** PROVIDED: 
- * Definition for singly-linked list.
- * struct ListNode {
- *     int val;
- *     struct ListNode *next;
- * };
- */
+#include <stdlib.h>
+
+struct ListNode {
+    int val;
+    struct ListNode *next;
+};
+
+typedef struct ListNode ListNode;
 
 struct ListNode* addTwoNumbers(struct ListNode* l1, struct ListNode* l2) {
-   
+    ListNode* curr = l2;
+    int c = 0;
+    int x = 0;
+
+    while (l1 != NULL) {
+        x = curr->val + l1->val + c;
+        c = x / 10;
+        curr->val = x % 10;
+
+        if (curr->next == NULL) {
+            curr->next = l1->next;
+            break;
+        }
+
+        if (l1->next == NULL) {
+            break;
+        }
+
+        l1 = l1->next;
+        curr = curr->next;
+    }
+    while (curr->next != NULL) {
+        if (c == 0) {
+            return l2;
+        }
+        curr = curr->next;
+        x = curr->val + c;
+        c = x / 10;
+        curr->val = x % 10;
+    }
+
+    if (c == 0) {
+        return l2;
+    }
+
+    curr->next = malloc(sizeof(ListNode));
+    curr = curr->next;
+    curr->next = NULL;
+    curr->val = c;
 }
