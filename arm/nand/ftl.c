@@ -48,7 +48,7 @@ void gc(void) {
                 valid++;
             }
         }
-        if (valid < min_valid) {
+        if (valid < min_valid || (valid == min_valid && erase_count[i] < erase_count[victim])) {
             min_valid = valid;
             victim = i;
         }
@@ -75,9 +75,11 @@ void gc(void) {
 
 unsigned int alloc_page(void) {
     if (active_page == PAGES_PER_BLOCK) {
-        unsigned int i = 0;
-        while (i < NUM_BLOCKS && block_free[i] == 0) {
-            i++;
+        unsigned int i = NUM_BLOCKS;
+        for (unsigned int b = 0; b < NUM_BLOCKS; b++) {
+            if (block_free[b] == 1 && (i == NUM_BLOCKS || erase_count[b] < erase_count[i])) {
+                i = b;
+            }
         }
         if (i == NUM_BLOCKS) {
             panic("ERR: alloc_page> no free blocks\n");
